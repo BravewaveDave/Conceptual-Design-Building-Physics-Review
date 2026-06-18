@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pre-PHPP Design Risk Report — Screening Tool</title>
+<style>
+  :root{
+    --ink:#1c2321; --ink-soft:#48524e; --line:#dfe4e1; --bg:#f4f6f4; --paper:#ffffff;
+    --brand:#1f5c45; --brand-2:#2f7d5c; --accent:#c9762d;
+    --low:#5a8f6f; --med:#c9a227; --high:#d9772b; --crit:#c0392b;
+    --shadow:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05);
+    --radius:12px;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --serif:Georgia,"Times New Roman",serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--sans);color:var(--ink);background:var(--bg);line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:var(--brand-2)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+
+  /* Header */
+  header.app{background:var(--brand);color:#eaf2ed;border-bottom:3px solid var(--accent)}
+  header.app .wrap{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .mark{width:38px;height:38px;border:2px solid #eaf2ed;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:.5px}
+  .brand h1{font-size:15px;margin:0;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+  .brand p{margin:0;font-size:12px;opacity:.8}
+  header.app .actions{display:flex;gap:8px;flex-wrap:wrap}
+
+  button{font-family:inherit;font-size:14px;cursor:pointer;border-radius:8px;border:1px solid transparent;padding:9px 14px;font-weight:600;transition:.15s}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{filter:brightness(1.06)}
+  .btn-ghost{background:transparent;color:#eaf2ed;border-color:rgba(255,255,255,.4)}
+  .btn-ghost:hover{background:rgba(255,255,255,.12)}
+  .btn-line{background:#fff;color:var(--brand);border-color:var(--line)}
+  .btn-line:hover{border-color:var(--brand-2)}
+
+  /* Intro */
+  .intro{padding:26px 0 6px}
+  .intro h2{font-family:var(--serif);font-size:26px;margin:0 0 6px;color:var(--brand)}
+  .intro p{margin:0 0 4px;color:var(--ink-soft);max-width:760px}
+  .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;background:#e7efe9;color:var(--brand);padding:3px 9px;border-radius:999px;margin-top:8px}
+
+  /* Form */
+  form#intake{padding:14px 0 60px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:18px 0;overflow:hidden}
+  .card > h3{margin:0;padding:14px 18px;background:#eef3f0;border-bottom:1px solid var(--line);font-size:14px;letter-spacing:.4px;text-transform:uppercase;color:var(--brand);display:flex;align-items:center;gap:8px}
+  .card > h3 .n{width:22px;height:22px;border-radius:6px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:12px}
+  .card .body{padding:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 18px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .field .hint{font-size:11.5px;color:var(--ink-soft);font-weight:400}
+  input,select{font-family:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+  input:focus,select:focus{outline:none;border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(47,125,92,.12)}
+  .orient-grid{display:grid;grid-template-columns:120px repeat(4,1fr);gap:8px;align-items:center;font-size:13px}
+  .orient-grid .h{font-weight:700;color:var(--brand);text-align:center;font-size:12px}
+  .orient-grid .rl{font-weight:600;font-size:12.5px}
+  .orient-grid input,.orient-grid select{padding:7px 6px;text-align:center}
+  .note{font-size:12px;color:var(--ink-soft);margin-top:10px;padding:10px 12px;background:#f7faf8;border-left:3px solid var(--brand-2);border-radius:0 6px 6px 0}
+  .submitbar{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(244,246,244,0),var(--bg) 40%);padding:18px 0;text-align:center}
+  .submitbar button{font-size:16px;padding:13px 28px}
+
+  /* Report */
+  #report{display:none}
+  .report-toolbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .report-toolbar .wrap{display:flex;gap:8px;justify-content:flex-end;padding:10px 20px}
+  .doc{background:var(--paper);max-width:880px;margin:24px auto;border:1px solid var(--line);box-shadow:var(--shadow);border-radius:8px;overflow:hidden}
+  .doc .pad{padding:42px 54px}
+  .rsec{padding:30px 54px;border-top:1px solid var(--line)}
+  .rsec:first-child{border-top:none}
+  .rsec h3{font-family:var(--serif);color:var(--brand);font-size:21px;margin:0 0 14px;border-bottom:2px solid #e7efe9;padding-bottom:7px}
+  .rsec h4{font-size:13px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);margin:18px 0 8px}
+  .cover{background:linear-gradient(135deg,var(--brand),#16432f);color:#eaf2ed;padding:46px 54px}
+  .cover .eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;opacity:.85;margin:0}
+  .cover h2{font-family:var(--serif);font-size:32px;margin:8px 0 4px;color:#fff;line-height:1.15}
+  .cover .sub{opacity:.9;margin:0 0 22px}
+  .snapshot{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px;margin-top:10px}
+  .snapshot .s{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:10px 12px}
+  .snapshot .s .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;opacity:.75}
+  .snapshot .s .v{font-size:15px;font-weight:700;margin-top:2px}
+  .scorebadge{display:flex;align-items:center;gap:18px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:16px 20px;margin-top:22px}
+  .scorebadge .ring{flex:0 0 auto}
+  .scorebadge .lbl .num{font-size:34px;font-weight:800;line-height:1}
+  .scorebadge .lbl .band{font-size:14px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin-top:4px}
+  .scorebadge .lbl .desc{font-size:12.5px;opacity:.9;max-width:360px;margin-top:4px}
+
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);background:#f7faf8}
+
+  .finding{border:1px solid var(--line);border-radius:10px;margin:14px 0;overflow:hidden}
+  .finding .fh{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#f7faf8;border-bottom:1px solid var(--line)}
+  .finding .rank{flex:0 0 auto;width:30px;height:30px;border-radius:8px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+  .finding .ft{font-weight:700;font-size:15px;flex:1}
+  .sev{font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:3px 9px;border-radius:999px;color:#fff;white-space:nowrap}
+  .sev.low{background:var(--low)} .sev.med{background:var(--med)} .sev.high{background:var(--high)} .sev.crit{background:var(--crit)}
+  .finding .fb{padding:14px 16px}
+  .finding .row{margin:0 0 10px}
+  .finding .row:last-child{margin-bottom:0}
+  .finding .row .lab{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);font-weight:700;margin-bottom:2px}
+  .finding .row.owner{background:#fbf6ef;border-left:3px solid var(--accent);padding:9px 12px;border-radius:0 6px 6px 0}
+  .meta-line{font-size:11.5px;color:var(--ink-soft);display:flex;gap:14px;flex-wrap:wrap}
+
+  /* category bars */
+  .cat{margin:10px 0}
+  .cat .top{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+  .cat .top .nm{font-weight:600}
+  .cat .track{height:13px;background:#eef3f0;border-radius:999px;overflow:hidden}
+  .cat .fill{height:100%;border-radius:999px}
+
+  ul.clean{margin:6px 0;padding-left:20px}
+  ul.clean li{margin:5px 0}
+  .check li{list-style:none;position:relative;padding-left:26px;margin:7px 0}
+  .check li:before{content:"";position:absolute;left:0;top:2px;width:16px;height:16px;border:2px solid var(--brand-2);border-radius:4px}
+  .footer-note{font-size:11.5px;color:var(--ink-soft);border-top:1px solid var(--line);padding:18px 54px 36px;background:#fafbfa}
+
+  .disc{background:#fbf3ef;border:1px solid #eccdbe;border-radius:8px;padding:12px 14px;font-size:12.5px;color:#7a4a2c;margin-top:14px}
+  .miss{background:#fff8ee;border:1px solid #f0dcb8;border-radius:8px;padding:6px 14px}
+
+  @media (max-width:640px){
+    .doc .pad,.rsec,.cover,.footer-note{padding-left:22px;padding-right:22px}
+    .orient-grid{grid-template-columns:90px repeat(4,1fr);font-size:11px}
+  }
+  @media print{
+    body{background:#fff}
+    header.app,.report-toolbar,.submitbar{display:none!important}
+    .doc{box-shadow:none;border:none;margin:0;max-width:none}
+    .rsec{page-break-inside:avoid}
+    .finding{page-break-inside:avoid}
+    .cover{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<header class="app">
+  <div class="wrap">
+    <div class="brand">
+      <div class="mark">UE</div>
+      <div>
+        <h1>Urban Earth · Building Physics Advisory</h1>
+        <p>Pre-PHPP Design Risk Report — concept-design screening</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn-ghost" id="btnSample">Load sample project</button>
+      <button type="button" class="btn-ghost" id="btnReset">Clear form</button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ INTAKE ============ -->
+<main id="intakeView">
+  <div class="wrap intro">
+    <h2>Concept-Design Risk Screening</h2>
+    <p>Enter what you know from the preliminary design set. The engine runs a 13-point building-physics review and returns the top performance, moisture, and comfort issues to fix <em>now</em> — while they're still free to change on paper. Unknown fields fall back to a labeled Passive-House-quality baseline.</p>
+    <span class="pill">Screening-grade · not certification · not stamped engineering</span>
+  </div>
+
+  <form id="intake" class="wrap">
+
+    <!-- 1. Project -->
+    <div class="card">
+      <h3><span class="n">1</span> Project &amp; Climate</h3>
+      <div class="body">
+        <div class="grid">
+          <div class="field"><label>Project name</label><input id="p_name" value=""></div>
+          <div class="field"><label>Location (city / state)</label><input id="p_loc" placeholder="e.g. Houston, TX"></div>
+          <div class="field">
+            <label>Climate zone <span class="hint">(IECC / ASHRAE)</span></label>
+            <select id="p_zone">
+              <option value="1A">1A — Very hot, humid (Miami)</option>
+              <option value="2A" selected>2A — Hot, humid (Houston)</option>
+              <option value="3A">3A — Warm, humid (Atlanta)</option>
+              <option value="2B">2B — Hot, dry (Phoenix)</option>
+              <option value="3B">3B — Warm, dry (LA inland)</option>
+              <option value="3C">3C — Warm, marine (San Diego)</option>
+              <option value="4A">4A — Mixed, humid (Baltimore)</option>
+              <option value="4C">4C — Mixed, marine (Seattle)</option>
+              <option value="5A">5A — Cool, humid (Chicago)</option>
+              <option value="6A">6A — Cold, humid (Minneapolis)</option>
+              <option value="7">7 — Very cold (Duluth)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Building use type</label>
+            <select id="p_use">
+              <option value="single">Single-family residential</option>
+              <option value="multi">Multifamily</option>
+              <option value="office">Office / commercial</option>
+              <option value="mixed">Mixed-use</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Target performance level</label>
+            <select id="p_target">
+              <option value="codeplus">Code+ / better-than-code</option>
+              <option value="phinspired" selected>Passive House inspired</option>
+              <option value="phius">PHIUS</option>
+              <option value="phi">PHI / EnerPHit</option>
+              <option value="mold">Healthy / mold-resistant focus</option>
+            </select>
+          </div>
+          <div class="field"><label>Number of stories</label><input id="p_stories" type="number" min="1" step="1" value="2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Geometry -->
+    <div class="card">
+      <h3><span class="n">2</span> Geometry</h3>
+      <div class="body">
+        <div class="grid">
+          <div class="field"><label>Conditioned floor area (ft²)</label><input id="g_cfa" type="number" min="0" value="2400"></div>
+          <div class="field"><label>Footprint area (ft²) <span class="hint">ground floor / roof plan</span></label><input id="g_footprint" type="number" min="0" value="1300"></div>
+          <div class="field"><label>Avg floor-to-floor height (ft)</label><input id="g_floorht" type="number" min="0" step="0.5" value="10"></div>
+        </div>
+        <div class="note">Roof and slab areas are approximated from footprint. Exterior wall areas are entered by orientation below. Form factor = total envelope area ÷ conditioned floor area.</div>
+      </div>
+    </div>
+
+    <!-- 3. Envelope by orientation -->
+    <div class="card">
+      <h3><span class="n">3</span> Walls &amp; Windows by Orientation</h3>
+      <div class="body">
+        <div class="orient-grid">
+          <div></div><div class="h">North</div><div class="h">East</div><div class="h">South</div><div class="h">West</div>
+          <div class="rl">Gross wall area (ft²)</div>
+          <input id="w_N" type="number" min="0" value="520"><input id="w_E" type="number" min="0" value="360"><input id="w_S" type="number" min="0" value="520"><input id="w_W" type="number" min="0" value="360">
+          <div class="rl">Window area (ft²)</div>
+          <input id="win_N" type="number" min="0" value="40"><input id="win_E" type="number" min="0" value="55"><input id="win_S" type="number" min="0" value="120"><input id="win_W" type="number" min="0" value="135">
+          <div class="rl">External shading</div>
+          <select id="sh_N"><option value="none">None</option><option value="overhang">Overhang</option><option value="deep" selected>Deep/fins</option></select>
+          <select id="sh_E"><option value="none" selected>None</option><option value="overhang">Overhang</option><option value="deep">Deep/fins</option></select>
+          <select id="sh_S"><option value="none">None</option><option value="overhang" selected>Overhang</option><option value="deep">Deep/fins</option></select>
+          <select id="sh_W"><option value="none" selected>None</option><option value="overhang">Overhang</option><option value="deep">Deep/fins</option></select>
+        </div>
+        <div class="note">Gross wall area includes window openings. Window-to-wall ratio (WWR) is computed per face. South glass with shading is usually an asset; unshaded east/west and large north glass are usually liabilities — especially in humid climates.</div>
+      </div>
+    </div>
+
+    <!-- 4. Assemblies -->
+    <div class="card">
+      <h3><span class="n">4</span> Assemblies &amp; Glazing <span class="hint" style="font-weight:400;text-transform:none;letter-spacing:0;color:#7d8a84">(leave at baseline if unknown)</span></h3>
+      <div class="body">
+        <div class="grid">
+          <div class="field"><label>Wall insulation (R-value)</label><input id="a_wallR" type="number" min="0" value="0" placeholder="baseline R-35"><span class="hint">0 = use baseline</span></div>
+          <div class="field"><label>Roof insulation (R-value)</label><input id="a_roofR" type="number" min="0" value="0" placeholder="baseline R-55"><span class="hint">0 = use baseline</span></div>
+          <div class="field"><label>Slab/floor insulation (R-value)</label><input id="a_slabR" type="number" min="0" value="0" placeholder="baseline R-25"><span class="hint">0 = use baseline</span></div>
+          <div class="field"><label>Window U-value (Btu/hr·ft²·°F)</label><input id="a_winU" type="number" min="0" step="0.01" value="0" placeholder="baseline 0.18"><span class="hint">0 = use baseline</span></div>
+          <div class="field"><label>Window SHGC (overall)</label><input id="a_shgc" type="number" min="0" max="1" step="0.05" value="0.4"></div>
+          <div class="field">
+            <label>Interior vapor control</label>
+            <select id="a_vapor">
+              <option value="poly">Interior polyethylene (closed)</option>
+              <option value="smart" selected>Smart / variable membrane</option>
+              <option value="open">Vapor-open interior finish</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Exterior sheathing permeance</label>
+            <select id="a_extperm">
+              <option value="open" selected>Vapor-open</option>
+              <option value="closed">Low-perm / closed (foil, foam)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Reservoir cladding over barrier?</label>
+            <select id="a_reservoir"><option value="no" selected>No</option><option value="yes">Yes (brick/stucco/wood)</option></select>
+          </div>
+          <div class="field">
+            <label>Interior finish moisture buffering</label>
+            <select id="a_buffer">
+              <option value="low" selected>Low (painted gypsum, vinyl)</option>
+              <option value="mixed">Mixed</option>
+              <option value="high">High (clay/lime plaster, wood)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Thermal bridges -->
+    <div class="card">
+      <h3><span class="n">5</span> Structure &amp; Thermal Bridges</h3>
+      <div class="body">
+        <div class="grid">
+          <div class="field"><label>Cantilevered balconies / slabs through envelope?</label>
+            <select id="tb_balcony"><option value="0">None</option><option value="broken">Yes — with thermal break</option><option value="through" selected>Yes — running through insulation</option></select></div>
+          <div class="field"><label>Continuous parapet at roof?</label>
+            <select id="tb_parapet"><option value="no">No / wrapped</option><option value="yes" selected>Yes — uninsulated</option></select></div>
+          <div class="field"><label>Steel / concrete penetrations through envelope?</label>
+            <select id="tb_penet"><option value="no" selected>No / minimal</option><option value="yes">Yes — multiple</option></select></div>
+          <div class="field"><label>Slab-edge / foundation insulation?</label>
+            <select id="tb_slabedge"><option value="yes">Insulated edge</option><option value="no" selected>Exposed / uninsulated edge</option></select></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Air barrier & mechanical -->
+    <div class="card">
+      <h3><span class="n">6</span> Airtightness, Ventilation &amp; Mechanical</h3>
+      <div class="body">
+        <div class="grid">
+          <div class="field"><label>Continuous, traceable air barrier in drawings?</label>
+            <select id="air_cont"><option value="yes">Yes — one unbroken line</option><option value="partial" selected>Partly — unclear at transitions</option><option value="no">No / not shown</option></select></div>
+          <div class="field"><label>Unclear air-barrier transitions (count)</label><input id="air_trans" type="number" min="0" value="4"></div>
+          <div class="field"><label>Balanced ventilation</label>
+            <select id="m_vent"><option value="erv" selected>ERV (enthalpy)</option><option value="hrv">HRV (sensible)</option><option value="exhaust">Exhaust-only</option><option value="none">None / windows</option></select></div>
+          <div class="field"><label>Dedicated dehumidification?</label>
+            <select id="m_dehum"><option value="yes">Yes — separate latent control</option><option value="no" selected>No / AC only</option></select></div>
+          <div class="field"><label>Identified mechanical space / ERV location?</label>
+            <select id="m_space"><option value="yes">Yes</option><option value="no" selected>Not identified</option></select></div>
+          <div class="field"><label>Duct routing intent</label>
+            <select id="m_duct"><option value="clear">Clear / short runs</option><option value="unclear" selected>Unclear / long runs</option></select></div>
+          <div class="field"><label>Cooling system</label>
+            <select id="m_cool"><option value="central" selected>Central AC / heat pump</option><option value="mini">Mini-splits</option><option value="none">None</option></select></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. Occupancy & resilience -->
+    <div class="card">
+      <h3><span class="n">7</span> Occupancy &amp; Resilience</h3>
+      <div class="body">
+        <div class="grid">
+          <div class="field"><label>Number of occupants</label><input id="o_people" type="number" min="0" value="4"></div>
+          <div class="field"><label>Plug / internal load level</label>
+            <select id="o_plug"><option value="low">Low</option><option value="std" selected>Standard residential</option><option value="high">High</option></select></div>
+          <div class="field"><label>Thermal mass</label>
+            <select id="o_mass"><option value="low" selected>Low (light frame)</option><option value="med">Medium</option><option value="high">High (masonry/concrete)</option></select></div>
+          <div class="field"><label>Cross / natural ventilation paths?</label>
+            <select id="o_natvent"><option value="yes">Yes</option><option value="limited" selected>Limited</option><option value="no">No</option></select></div>
+          <div class="field"><label>Moisture-sensitive occupant?</label>
+            <select id="o_sensitive"><option value="no">No</option><option value="yes" selected>Yes — elevate moisture findings</option></select></div>
+        </div>
+        <div class="note">A declared moisture-sensitive occupant automatically elevates the moisture/mold findings and triggers the buffering &amp; vapor-openness checks.</div>
+      </div>
+    </div>
+
+    <div class="submitbar">
+      <button type="submit" class="btn-primary">Run 13-point screening →</button>
+    </div>
+  </form>
+</main>
+
+<!-- ============ REPORT ============ -->
+<section id="report">
+  <div class="report-toolbar">
+    <div class="wrap">
+      <button type="button" class="btn-line" id="btnBack">← Edit inputs</button>
+      <button type="button" class="btn-primary" id="btnPrint">Print / Save as PDF</button>
+    </div>
+  </div>
+  <div class="doc" id="docOut"></div>
+</section>
+
+<script>
+/* ============================================================
+   DATA LAYER — climate context + Passive House baseline
+   ============================================================ */
+const CLIMATE = {
+  // humid: latent stakes high; cool: heating-dominant; coolingSeverity 1-5
+  "1A":{label:"Very hot–humid",humid:true,heatingDom:false,coolingSeverity:5,wwrCap:0.25,vaporDrive:"inward"},
+  "2A":{label:"Hot–humid",humid:true,heatingDom:false,coolingSeverity:5,wwrCap:0.28,vaporDrive:"inward"},
+  "3A":{label:"Warm–humid",humid:true,heatingDom:false,coolingSeverity:4,wwrCap:0.30,vaporDrive:"mixed"},
+  "2B":{label:"Hot–dry",humid:false,heatingDom:false,coolingSeverity:4,wwrCap:0.30,vaporDrive:"mixed"},
+  "3B":{label:"Warm–dry",humid:false,heatingDom:false,coolingSeverity:3,wwrCap:0.32,vaporDrive:"mixed"},
+  "3C":{label:"Warm–marine",humid:false,heatingDom:false,coolingSeverity:2,wwrCap:0.35,vaporDrive:"mixed"},
+  "4A":{label:"Mixed–humid",humid:true,heatingDom:true,coolingSeverity:3,wwrCap:0.32,vaporDrive:"mixed"},
+  "4C":{label:"Mixed–marine",humid:false,heatingDom:true,coolingSeverity:2,wwrCap:0.35,vaporDrive:"outward"},
+  "5A":{label:"Cool–humid",humid:true,heatingDom:true,coolingSeverity:2,wwrCap:0.35,vaporDrive:"outward"},
+  "6A":{label:"Cold–humid",humid:true,heatingDom:true,coolingSeverity:1,wwrCap:0.35,vaporDrive:"outward"},
+  "7":{label:"Very cold",humid:false,heatingDom:true,coolingSeverity:1,wwrCap:0.35,vaporDrive:"outward"}
+};
+// Passive House quality baseline (Deliverable 7) — screening defaults, labeled in report
+const BASELINE = {
+  wallR:35, roofR:55, slabR:25, winU:0.18,
+  shgcSouth:0.5, shgcOther:0.25,
+  ach50:0.6, vent:"ERV 75–85% recovery"
+};
+const TARGET_LABEL = {codeplus:"Code+ / better-than-code",phinspired:"Passive House inspired",phius:"PHIUS",phi:"PHI / EnerPHit",mold:"Healthy / mold-resistant"};
+const USE_LABEL = {single:"Single-family residential",multi:"Multifamily",office:"Office / commercial",mixed:"Mixed-use"};
+
+// 6 reporting categories
+const CATS = {
+  energy:"Energy & form",
+  cooling:"Solar & cooling comfort",
+  bridge:"Thermal bridges & surface temp",
+  air:"Airtightness & ventilation",
+  moisture:"Moisture & mold resistance",
+  resilience:"Resilience & cost risk"
+};
+// severity numeric guide: Low 1-2, Med 3-5, High 6-8, Critical 9-10
+function sevClass(s){return s>=9?"crit":s>=6?"high":s>=3?"med":"low";}
+function sevLabel(s){return s>=9?"Critical":s>=6?"High":s>=3?"Medium":"Low";}
+
+/* ============================================================
+   INPUT COLLECTION
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const num=id=>parseFloat($(id).value)||0;
+const val=id=>$(id).value;
+
+function collect(){
+  const zone=val("p_zone"); const C=CLIMATE[zone];
+  const stories=Math.max(1,num("p_stories"));
+  const footprint=num("g_footprint");
+  const cfa=num("g_cfa");
+  const floorht=num("g_floorht");
+  const walls={N:num("w_N"),E:num("w_E"),S:num("w_S"),W:num("w_W")};
+  const wins={N:num("win_N"),E:num("win_E"),S:num("win_S"),W:num("win_W")};
+  const shade={N:val("sh_N"),E:val("sh_E"),S:val("sh_S"),W:val("sh_W")};
+  const wallArea=walls.N+walls.E+walls.S+walls.W;
+  const winArea=wins.N+wins.E+wins.S+wins.W;
+  const roofArea=footprint, slabArea=footprint;
+  const envelope=wallArea+roofArea+slabArea; // window area is part of wall gross
+  const volume=cfa*floorht/ (stories>0?1:1); // approx; cfa per story * height summed ~ cfa*floorht/stories*stories
+  // assemblies (0 => baseline)
+  const a={
+    wallR:num("a_wallR")||BASELINE.wallR, wallRused:num("a_wallR")>0,
+    roofR:num("a_roofR")||BASELINE.roofR, roofRused:num("a_roofR")>0,
+    slabR:num("a_slabR")||BASELINE.slabR, slabRused:num("a_slabR")>0,
+    winU:num("a_winU")||BASELINE.winU, winUused:num("a_winU")>0,
+    shgc:num("a_shgc"), vapor:val("a_vapor"), extperm:val("a_extperm"),
+    reservoir:val("a_reservoir"), buffer:val("a_buffer")
+  };
+  return {
+    zone,C,name:val("p_name")||"Untitled Project",loc:val("p_loc")||"—",
+    use:val("p_use"),target:val("p_target"),stories,
+    cfa,footprint,floorht,walls,wins,shade,wallArea,winArea,roofArea,slabArea,envelope,
+    volume:footprint*stories*floorht,
+    a,
+    tb:{balcony:val("tb_balcony"),parapet:val("tb_parapet"),penet:val("tb_penet"),slabedge:val("tb_slabedge")},
+    air:{cont:val("air_cont"),trans:num("air_trans")},
+    m:{vent:val("m_vent"),dehum:val("m_dehum"),space:val("m_space"),duct:val("m_duct"),cool:val("m_cool")},
+    o:{people:num("o_people"),plug:val("o_plug"),mass:val("o_mass"),natvent:val("o_natvent"),sensitive:val("o_sensitive")}
+  };
+}
+
+/* ============================================================
+   ENGINE — 13 modules emit findings
+   finding = {cat,title,sev,conf,lev,see,why,fix,owner}
+   sev 1-10, conf 'low|med|high', lev 1-10 (cost-to-fix-now leverage)
+   ============================================================ */
+function wwr(D){
+  const o={};
+  ["N","E","S","W"].forEach(k=> o[k]= D.walls[k]>0 ? D.wins[k]/D.walls[k] : 0);
+  o.overall = D.wallArea>0 ? D.winArea/D.wallArea : 0;
+  return o;
+}
+
+function runEngine(D){
+  const F=[]; const C=D.C; const W=wwr(D); const miss=[]; const assumptions=[];
+  const add=f=>F.push(f);
+
+  // track assumptions used
+  if(!D.a.wallRused) assumptions.push(["Wall insulation","R-"+BASELINE.wallR,"default"]);
+  if(!D.a.roofRused) assumptions.push(["Roof insulation","R-"+BASELINE.roofR,"default"]);
+  if(!D.a.slabRused) assumptions.push(["Slab/floor insulation","R-"+BASELINE.slabR,"default"]);
+  if(!D.a.winUused) assumptions.push(["Window U-value",BASELINE.winU+" Btu/hr·ft²·°F","default"]);
+  assumptions.push(["Airtightness target",BASELINE.ach50+" ACH50 (PHI baseline)","default"]);
+
+  // ---- Module 1: Form factor ----
+  const ff = D.cfa>0 ? D.envelope/D.cfa : 0;
+  let ffBand = ff<=2.5?"excellent (≤2.5)":ff<=3.0?"good (2.5–3.0)":ff<=4.0?"challenging (3.0–4.0)":"difficult (>4.0)";
+  if(ff>3.0){
+    const sev = ff>4.0?7:ff>3.5?6:5;
+    add({cat:"energy",title:"Compactness (form factor) is working against the target",
+      sev,conf:"high",lev:6,
+      see:`Total thermal-envelope area ÷ conditioned floor area ≈ <b>${ff.toFixed(2)}</b> — in the ${ffBand} band.`,
+      why:`A high form factor spreads a fixed heat-loss budget over less useful floor, so every other requirement (insulation, glazing, airtightness) has to work harder. It is the single biggest lever on whether the performance target is even reachable.`,
+      fix:`Simplify the massing — fewer jogs, wings, and corners. Consolidating volume toward a form factor under 3.0 reduces heating/cooling demand and the cost of every assembly.`,
+      owner:`A simpler shape costs less to build and less to run, every month, for the life of the building.`});
+  }
+
+  // ---- Module 2: Envelope area breakdown ----
+  const Uwall=1/D.a.wallR, Uroof=1/D.a.roofR, Uslab=1/D.a.slabR, Uwin=D.a.winU;
+  const opaqueWall=Math.max(0,D.wallArea-D.winArea);
+  const loss={
+    wall:opaqueWall*Uwall, roof:D.roofArea*Uroof, slab:D.slabArea*Uslab, window:D.winArea*Uwin
+  };
+  const totalLoss=loss.wall+loss.roof+loss.slab+loss.window||1;
+  const winShare=loss.window/totalLoss;
+  if(winShare>0.45){
+    add({cat:"energy",title:"Windows dominate envelope heat flow",
+      sev:5,conf:"med",lev:5,
+      see:`Glazing carries an estimated <b>${Math.round(winShare*100)}%</b> of total envelope heat transfer despite being a small share of the area — the highest-U surface class on the building.`,
+      why:`When one surface class dominates loss/gain, insulating elsewhere yields little. Window quantity, U-value and SHGC become the controlling variables for both energy and comfort.`,
+      fix:`Right-size glazing to what each façade actually needs, and confirm window U-value/SHGC. Spend the performance budget where the loss concentrates.`,
+      owner:`Targeting the few surfaces that actually drive the bills avoids over-spending on the ones that don't.`});
+  }
+
+  // ---- Module 3: Glazing ratio & distribution ----
+  if(W.overall>C.wwrCap){
+    add({cat:"cooling",title:`Overall glazing ratio is high for a ${C.label.toLowerCase()} climate`,
+      sev:C.humid?6:5,conf:"high",lev:7,
+      see:`Whole-building WWR ≈ <b>${Math.round(W.overall*100)}%</b> vs a climate-appropriate ceiling near ${Math.round(C.wwrCap*100)}%.`,
+      why:`Excess glazing raises cooling load, heating load, and glare, and makes the airtightness and thermal-bridge job harder at every window install.`,
+      fix:`Reduce total glazing toward ${Math.round(C.wwrCap*100)}%, concentrating what remains on the shadeable south face and trimming east/west/north.`,
+      owner:`Less of the wrong glass means lower bills and a more comfortable, even-feeling interior.`});
+  }
+  // east/west elevated & unshaded handled in module 4; north-heavy:
+  if(W.N>0.30){
+    add({cat:"energy",title:"North-heavy glazing adds loss with little gain",
+      sev:4,conf:"med",lev:6,
+      see:`North WWR ≈ <b>${Math.round(W.N*100)}%</b>. North glass sees little useful solar gain but full heat loss.`,
+      why:`Large north glazing is a year-round energy liability — it loses heat in winter and contributes little in summer comfort terms.`,
+      fix:`Trim north glazing to daylight/view minimums; move area to controllable south exposure.`,
+      owner:`Keeps the views you want without the steady energy penalty north glass carries.`});
+  }
+
+  // ---- Module 4: Solar heat gain & shading ----
+  ["E","W"].forEach(face=>{
+    const r=W[face];
+    if(r>0.18 && D.shade[face]!=="deep" && C.coolingSeverity>=3){
+      const unshaded=D.shade[face]==="none";
+      const sev = (face==="W"? (unshaded?8:6) : (unshaded?7:5));
+      add({cat:"cooling",title:`Unshaded ${face==="W"?"west":"east"} glazing will cause ${face==="W"?"afternoon":"morning"} overheating`,
+        sev,conf:"high",lev:7,
+        see:`The ${face==="W"?"western":"eastern"} elevation shows ≈ <b>${Math.round(r*100)}%</b> WWR with ${unshaded?"no external shading":"only a horizontal overhang"}. Low-angle ${face==="W"?"afternoon":"morning"} sun cannot be blocked by overhangs.`,
+        why:`In this ${C.label.toLowerCase()} climate this is a leading cause of summer discomfort and high cooling/dehumidification bills. It also undermines passive survivability — the space overheats fast in a power outage.`,
+        fix:`Reduce ${face==="W"?"west":"east"} glazing toward 15–20% WWR, specify low-SHGC glass (~0.25) on this face, and add external <em>vertical</em> shading (fins/screens) — overhangs alone won't control low sun. Relocate view glazing to the shaded south.`,
+        owner:`A more comfortable room, a smaller and quieter AC, lower summer bills, and a home that stays livable longer when the power goes out.`});
+    }
+  });
+  // high SHGC where low needed
+  if(C.coolingSeverity>=4 && D.a.shgc>0.3){
+    add({cat:"cooling",title:"Glass solar gain (SHGC) is too high for the cooling climate",
+      sev:5,conf:"med",lev:6,
+      see:`Specified/assumed SHGC ≈ <b>${D.a.shgc.toFixed(2)}</b>; a cooling-dominated climate generally wants ~0.25 on east/west/north.`,
+      why:`High-SHGC glass admits more solar heat than this climate can comfortably shed, raising the cooling and latent burden.`,
+      fix:`Tune SHGC by orientation: low (~0.25) on E/W/N; moderate (~0.4–0.5) only on a well-shaded south.`,
+      owner:`The right glass keeps sun's heat out in summer without making rooms dark.`});
+  }
+  // south overhang adequacy (informational finding only if south large & no shade)
+  if(W.S>0.30 && D.shade.S==="none"){
+    add({cat:"cooling",title:"South glazing lacks summer shading",
+      sev:4,conf:"med",lev:7,
+      see:`South WWR ≈ <b>${Math.round(W.S*100)}%</b> with no overhang shown.`,
+      why:`South glass is controllable, but only with correctly sized horizontal shading. Unshaded, it overheats in shoulder seasons.`,
+      fix:`Add a sized overhang (depth ≈ 0.4–0.5 × window height) to block high summer sun while admitting low winter sun.`,
+      owner:`Free winter warmth, blocked summer heat — the cheapest comfort upgrade on the south face.`});
+  }
+
+  // ---- Module 5: Thermal-bridge risk ----
+  if(D.tb.balcony==="through"){
+    add({cat:"bridge",title:"Balcony / cantilever slabs run through the insulation line",
+      sev: D.o.sensitive==="yes"?9:8,conf:"high",lev:6,
+      see:`Cantilevered slabs are shown passing continuously through the thermal envelope with no structural thermal break.`,
+      why:`A continuous concrete/steel element bridges heat directly outside and chills the interior slab edge, creating cold corners where condensation and mould can start. It also penalises whole-building energy.`,
+      fix:`Introduce structural thermal breaks at each balcony, or detach balconies to independent structure. Verify interior surface temperature stays above the local dew point.`,
+      owner:`Prevents cold, damp corners that stain, smell, and damage finishes — and keeps the floor edge comfortable underfoot.`});
+  }
+  if(D.tb.parapet==="yes"){
+    add({cat:"bridge",title:"Continuous uninsulated parapet bridges the roof–wall junction",
+      sev:6,conf:"med",lev:6,
+      see:`The parapet is shown as a continuous element without the insulation wrapped around it.`,
+      why:`Parapets are a classic linear thermal bridge — heat loss plus a cold roof-edge surface prone to condensation.`,
+      fix:`Wrap insulation continuously over/around the parapet, or break it. Detail the air and thermal layers up and over.`,
+      owner:`Avoids a chronically cold, damp roof edge and the leaks and stains that follow.`});
+  }
+  if(D.tb.penet==="yes"){
+    add({cat:"bridge",title:"Structural penetrations cross the envelope",
+      sev:6,conf:"med",lev:5,
+      see:`Multiple steel/concrete elements are shown penetrating the insulated envelope.`,
+      why:`Each penetration is a point thermal bridge and a potential cold spot and air-leak path.`,
+      fix:`Minimise penetrations; where unavoidable, detail insulated sleeves/breaks and seal the air barrier at each.`,
+      owner:`Fewer cold spots means fewer condensation surprises and a tighter, cheaper-to-run building.`});
+  }
+  if(D.tb.slabedge==="no"){
+    add({cat:"bridge",title:"Slab edge / foundation is uninsulated",
+      sev:5,conf:"med",lev:6,
+      see:`The slab perimeter is shown without edge insulation.`,
+      why:`The slab edge is a continuous ground-coupled thermal bridge — lost heat and a cold interior floor perimeter.`,
+      fix:`Add perimeter/sub-slab edge insulation continuous with the wall insulation.`,
+      owner:`Warmer floors near the walls and lower heating cost.`});
+  }
+
+  // ---- Module 6: Airtightness readiness ----
+  if(D.air.cont!=="yes"){
+    const sev=D.air.cont==="no"?7:6;
+    add({cat:"air",title:"The air-barrier line cannot be traced continuously",
+      sev,conf:"high",lev:7,
+      see:`The drawings ${D.air.cont==="no"?"do not show a defined air barrier":"show an air barrier that breaks or hands off at ~"+D.air.trans+" unclear transitions"} (slab-to-wall, wall-to-roof, windows, services).`,
+      why:`An untraceable air barrier is the single most common reason high-performance buildings miss their airtightness target. Leaks waste energy and, in humid climates, carry moisture into assemblies.`,
+      fix:`Run the "red-pen test": draw one unbroken air-control line around the whole section and detail every transition and penetration. Target ${BASELINE.ach50} ACH50 (PHI) / 0.06 CFM50·ft² (PHIUS).`,
+      owner:`A genuinely airtight building is quieter, cheaper to run, and far less likely to grow hidden mould.`});
+  }
+
+  // ---- Module 7: Ventilation & IAQ readiness ----
+  if(D.m.vent==="none"||D.m.vent==="exhaust"){
+    add({cat:"air",title:"No balanced ventilation is provided",
+      sev:6,conf:"high",lev:6,
+      see:`Ventilation is shown as ${D.m.vent==="none"?"operable windows only":"exhaust-only"} — there is no balanced heat/energy recovery.`,
+      why:`A tight building without balanced ventilation traps stale, humid air. Exhaust-only depressurises the envelope and can pull humid outdoor air into walls.`,
+      fix:`Provide a balanced ${C.humid?"ERV (enthalpy)":"HRV"} with short duct runs to wet rooms and bedrooms.`,
+      owner:`Constant fresh, filtered air without opening windows — better health and steadier humidity.`});
+  }
+  if(D.m.space==="no"||D.m.duct==="unclear"){
+    add({cat:"air",title:"Mechanical space and duct routing are not resolved",
+      sev:4,conf:"med",lev:6,
+      see:`${D.m.space==="no"?"No dedicated mechanical/ERV location is identified. ":""}${D.m.duct==="unclear"?"Duct paths appear long or contorted.":""}`,
+      why:`Late-found mechanical space forces compromises — long ducts, noise, poor filter access, and lost recovery efficiency.`,
+      fix:`Reserve a central mechanical zone now and plan riser/chase continuity with short, direct duct runs.`,
+      owner:`Designing the "lungs" in early avoids noisy, inefficient retrofitted ductwork later.`});
+  }
+
+  // ---- Module 8: Cooling-load risk (hot-humid) ----
+  if(C.coolingSeverity>=3){
+    let drivers=0, latentRisk=false;
+    if(W.overall>C.wwrCap) drivers++;
+    if(D.shade.W!=="deep"&&W.W>0.18) drivers++;
+    if(D.a.shgc>0.3) drivers++;
+    if(D.o.plug==="high") drivers++;
+    if(C.humid && D.m.dehum==="no"){drivers++;latentRisk=true;}
+    if(C.humid && D.air.cont!=="yes"){latentRisk=true;}
+    if(drivers>=2){
+      add({cat:"cooling",title:latentRisk?"Cooling load is high and latent (humidity) control is missing":"Cooling load is concentrated and avoidable",
+        sev: latentRisk?7:6,conf:"med",lev:6,
+        see:`Multiple cooling drivers stack up: ${[W.overall>C.wwrCap?"high glazing ratio":null,(D.shade.W!=="deep"&&W.W>0.18)?"unshaded west glass":null,D.a.shgc>0.3?"high SHGC":null,D.o.plug==="high"?"high internal loads":null,(C.humid&&D.m.dehum==="no")?"no dedicated dehumidification":null].filter(Boolean).join(", ")}.`,
+        why: latentRisk?`In a humid climate, latent load (moisture removal) is the blind spot. Ventilation air, infiltration and occupancy add moisture, and conventional AC sized for sensible heat short-cycles — leaving indoor humidity high. That is the precondition for mould and clammy discomfort.`:`Several sensible-cooling drivers compound, oversizing the cooling system and worsening comfort swings.`,
+        fix: latentRisk?`Add a dedicated dehumidification path separate from sensible cooling, reduce solar/latent gains at source (glazing, shading, airtightness), and use an enthalpy ERV.`:`Cut the stacked drivers at source (glazing, shading, SHGC) before sizing equipment.`,
+        owner:`A right-sized system that actually keeps the air dry and comfortable — not just cold — and costs less to run.`});
+    }
+  }
+
+  // ---- Module 11: Assembly vapor openness & drying (computed before 9 so 9 can reference) ----
+  let vaporFinding=null;
+  const doubleClosed = (D.a.vapor==="poly") && (D.a.extperm==="closed");
+  const wrongSide = (C.vaporDrive==="inward") && (D.a.vapor==="poly"); // interior poly in cooling/humid = wrong side
+  if(doubleClosed || wrongSide){
+    vaporFinding={cat:"moisture",title:"Wall assembly has no clear drying path",
+      sev: D.o.sensitive==="yes"?9:8,conf:"med",lev:6,
+      see: doubleClosed?`The wall pairs an interior polyethylene vapor barrier with a low-permeance exterior layer — vapor-closed on both sides.`:`An interior polyethylene vapor barrier sits on the warm-in-winter side, but in this climate the dominant vapor drive is inward — toward that plastic.`,
+      why:`With the drive inward and the interior closed, moisture that enters the wall has nowhere to go. That is the classic recipe for hidden cavity mould and rot.`,
+      fix:`Remove the interior polyethylene; use a vapor-variable (smart) membrane or a vapor-open interior finish so the wall keeps at least one drying direction. Put vapor control on the correct side for the climate.`,
+      owner:`A wall that can dry out is a wall that won't quietly rot or grow mould behind the finish.`};
+    F.push(vaporFinding);
+  }
+  if(D.a.reservoir==="yes" && D.a.extperm==="closed"){
+    F.push({cat:"moisture",title:"Reservoir cladding over a low-perm layer (inward-drive risk)",
+      sev:6,conf:"med",lev:5,
+      see:`Absorptive cladding (brick/stucco/wood) is shown over a low-permeance layer.`,
+      why:`Sun drives moisture stored in wet cladding inward through the wall. Over an impermeable layer it has no escape — a known wetting mechanism in warm climates.`,
+      fix:`Add a ventilated/drained gap behind the cladding (rainscreen) and keep the assembly vapor-open to the interior.`,
+      owner:`Keeps wind-driven rain and "reservoir" moisture out of the wall and off your finishes.`});
+  }
+
+  // ---- Module 5/6/8 → Module 9: Moisture balance & mold ----
+  let moldPaths=[];
+  if(D.tb.balcony==="through"||D.tb.parapet==="yes") moldPaths.push("cold surfaces below dew point at thermal bridges");
+  if(D.air.cont!=="yes") moldPaths.push("humid air leaking into assemblies");
+  if(C.humid && D.m.dehum==="no") moldPaths.push("uncontrolled latent load keeping indoor RH high");
+  if(vaporFinding) moldPaths.push("no drying direction in the wall assembly");
+  if(moldPaths.length>=2 || (D.o.sensitive==="yes"&&moldPaths.length>=1)){
+    const sev = D.o.sensitive==="yes"?9:7;
+    F.push({cat:"moisture",title:"Multiple pathways to sustained elevated moisture (mould risk)",
+      sev,conf:"med",lev:6,
+      see:`The design currently combines: ${moldPaths.join("; ")}.`,
+      why:`These mechanisms reinforce each other. ${D.o.sensitive==="yes"?"With a moisture-sensitive occupant declared, any one of them is a priority.":"Together they create conditions where mould and material decay become likely over time."}`,
+      fix:`Treat as a system: continuous air barrier, dedicated dehumidification, thermal-break the bridges, and keep assemblies vapor-open in the drying direction. Re-check after each fix.`,
+      owner:`Protects the people in the building and the building itself from the slow, expensive damage moisture causes.`});
+  }
+
+  // ---- Module 10: Moisture buffering & material performance ----
+  if(D.a.buffer==="low" && (C.humid || D.o.sensitive==="yes")){
+    F.push({cat:"moisture",title:"Low-buffering synthetic interiors miss a free humidity-damping opportunity",
+      sev: D.o.sensitive==="yes"?5:4,conf:"med",lev:7,
+      see:`Interior finishes are low-buffering (painted gypsum / vinyl) in a ${C.humid?"humid climate":"moisture-sensitive project"}.`,
+      why:`Hygroscopic finishes (clay/lime plaster, wood fiber, exposed masonry) absorb and release moisture, damping short-term indoor humidity peaks and steadying RH.`,
+      fix:`Specify a vapor-open hygroscopic interior finish in key rooms. It complements — never replaces — ventilation and dehumidification.`,
+      owner:`Steadier indoor humidity and a healthier feel, using the finish you were going to install anyway.`});
+  }
+
+  // ---- Module 12: Passive survivability ----
+  let surviveRisk = (W.overall>C.wwrCap) && (D.o.mass==="low") && (D.shade.W!=="deep") && C.coolingSeverity>=3;
+  let mechDependent = (D.o.natvent==="no");
+  if(surviveRisk || mechDependent){
+    F.push({cat:"resilience",title:"The building leans hard on mechanical systems to stay safe",
+      sev: surviveRisk?6:5,conf:"med",lev:5,
+      see:`${surviveRisk?"Over-glazed, lightly-massed and under-shaded — it will overheat quickly without AC. ":""}${mechDependent?"No natural-ventilation paths are shown for free cooling or outage conditions.":""}`,
+      why:`During a power outage or equipment failure the building drifts toward dangerous heat/humidity fast. Passive survivability is a growing owner and code concern.`,
+      fix:`Improve shading, add thermal mass where practical, and provide cross-ventilation paths so the building coasts safely without mechanical help.`,
+      owner:`Your home stays livable through outages and heat waves instead of becoming unsafe within hours.`});
+  }
+
+  // ---- Module 13: Cost & complexity risk ----
+  const ffComplex = ff>3.5;
+  const junctionLoad = (D.tb.balcony==="through"?1:0)+(D.tb.parapet==="yes"?1:0)+(D.tb.penet==="yes"?1:0);
+  const airComplex = D.air.cont!=="yes";
+  if(ffComplex || junctionLoad>=2 || (airComplex && junctionLoad>=1)){
+    F.push({cat:"resilience",title:"Design carries a 'performance tax' that's cheaper to remove now",
+      sev:5,conf:"med",lev:7,
+      see:`Complexity drivers stack up: ${[ffComplex?"high form factor":null,junctionLoad>=2?"multiple hard junctions/penetrations":null,airComplex?"unclear air-barrier transitions":null].filter(Boolean).join(", ")}.`,
+      why:`Each one forces premium detailing and skilled labour to hit the target. Complexity compounds cost and schedule risk and the chance of a built defect.`,
+      fix:`Simplify while it's free: reduce corners and penetrations, and rationalise the air-barrier path before detailing and pricing.`,
+      owner:`Every bit of geometry simplified now is money saved in construction and fewer things to go wrong on site.`});
+  }
+
+  // ---- Missing info (the upsell) ----
+  if(!D.a.winUused) miss.push("Specified window U-value, frame and glazing type (assumed baseline).");
+  if(!D.a.wallRused||!D.a.roofRused||!D.a.slabRused) miss.push("Confirmed assembly R-values and layer build-ups (some assumed at baseline).");
+  if(D.air.cont!=="yes") miss.push("A continuous air-barrier line drawn through every section and junction.");
+  if(D.m.space==="no") miss.push("Located mechanical space and duct routing for the ventilation system.");
+  miss.push("Actual climate file, design temperatures and humidity for the exact location.");
+  miss.push("Reconciliation of these geometry figures against the dimensioned drawings.");
+
+  return {findings:F, miss, assumptions, derived:{ff,ffBand,W,winShare,loss}};
+}
+
+/* ============================================================
+   SCORING
+   ============================================================ */
+function score(findings, D){
+  const catRaw={}; Object.keys(CATS).forEach(k=>catRaw[k]=0);
+  findings.forEach(f=>{
+    const lev = (f.lev||5)/10;
+    const pts = f.sev*(0.55+0.45*lev); // leverage-weighted points
+    catRaw[f.cat]=(catRaw[f.cat]||0)+pts;
+  });
+  const k=15;
+  const catScore={};
+  Object.keys(CATS).forEach(c=> catScore[c]=Math.round(100*(1-Math.exp(-catRaw[c]/k))));
+  // weighting: humid climates push moisture + cooling up
+  const w={energy:1,cooling:1,bridge:1,air:1,moisture:1,resilience:1};
+  if(D.C.humid){w.moisture=1.6;w.cooling=1.4;}
+  if(D.o.sensitive==="yes") w.moisture=Math.max(w.moisture,1.8);
+  let wsum=0,acc=0;
+  Object.keys(CATS).forEach(c=>{acc+=catScore[c]*w[c];wsum+=w[c];});
+  const POS=Math.round(acc/wsum);
+  const band = POS<=25?{l:"On track",d:"Strong fundamentals; refine details before modeling.",c:"var(--low)"}
+    :POS<=50?{l:"Minor risk",d:"A few high-leverage fixes will pay off.",c:"var(--med)"}
+    :POS<=75?{l:"Material risk",d:"Several decisions should change before detailing.",c:"var(--high)"}
+    :{l:"Major risk",d:"Core form / glazing / moisture choices need rework now.",c:"var(--crit)"};
+  return {catScore,POS,band};
+}
+
+// Top 10 by severity×leverage, confidence tiebreak, diversity cap
+function topTen(findings){
+  const conf={high:3,med:2,low:1};
+  const sorted=[...findings].sort((a,b)=>{
+    const sa=a.sev*(a.lev||5), sb=b.sev*(b.lev||5);
+    if(sb!==sa) return sb-sa;
+    return (conf[b.conf]||2)-(conf[a.conf]||2);
+  });
+  const out=[]; const perCat={}; const cap=3;
+  for(const f of sorted){
+    if(out.length>=10) break;
+    perCat[f.cat]=perCat[f.cat]||0;
+    if(perCat[f.cat]<cap){out.push(f);perCat[f.cat]++;}
+  }
+  // backfill if diversity left us short
+  if(out.length<10){
+    for(const f of sorted){ if(out.length>=10)break; if(!out.includes(f)) out.push(f); }
+  }
+  const watch=sorted.filter(f=>!out.includes(f));
+  return {top:out.slice(0,10),watch};
+}
+
+/* ============================================================
+   REPORT RENDER
+   ============================================================ */
+function ring(pos,color){
+  const r=34,circ=2*Math.PI*r,off=circ*(1-pos/100);
+  return `<svg width="86" height="86" viewBox="0 0 86 86">
+    <circle cx="43" cy="43" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="8"/>
+    <circle cx="43" cy="43" r="${r}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"
+      stroke-dasharray="${circ}" stroke-dashoffset="${off}" transform="rotate(-90 43 43)"/>
+    <text x="43" y="49" text-anchor="middle" font-size="22" font-weight="800" fill="#fff">${pos}</text>
+  </svg>`;
+}
+
+function renderReport(D){
+  const {findings,miss,assumptions,derived}=runEngine(D);
+  const sc=score(findings,D);
+  const {top,watch}=topTen(findings);
+  const today=new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+
+  // exec summary: top 3
+  const top3=top.slice(0,3);
+  const execTop = top3.map(f=>f.title.charAt(0).toLowerCase()+f.title.slice(1)).join("; ");
+
+  let html="";
+  // COVER
+  html+=`<div class="cover">
+    <p class="eyebrow">Urban Earth · Building Physics Advisory</p>
+    <h2>Pre-PHPP Design Risk Report</h2>
+    <p class="sub">Concept-design screening · ${today}</p>
+    <div class="snapshot">
+      <div class="s"><div class="k">Project</div><div class="v">${esc(D.name)}</div></div>
+      <div class="s"><div class="k">Location</div><div class="v">${esc(D.loc)}</div></div>
+      <div class="s"><div class="k">Climate</div><div class="v">${D.zone} · ${D.C.label}</div></div>
+      <div class="s"><div class="k">Use</div><div class="v">${USE_LABEL[D.use]}</div></div>
+      <div class="s"><div class="k">Conditioned area</div><div class="v">${fmt(D.cfa)} ft²</div></div>
+      <div class="s"><div class="k">Target</div><div class="v">${TARGET_LABEL[D.target]}</div></div>
+    </div>
+    <div class="scorebadge">
+      <div class="ring">${ring(sc.POS,sc.band.c)}</div>
+      <div class="lbl">
+        <div class="num">${sc.POS}<span style="font-size:16px;opacity:.7">/100</span></div>
+        <div class="band">${sc.band.l}</div>
+        <div class="desc">Performance-Opportunity Score — higher means more addressable risk. ${sc.band.d}</div>
+      </div>
+    </div>
+  </div>`;
+
+  // EXEC SUMMARY
+  html+=sec("Executive summary",`
+    <p>This design ${sc.POS<=50?"has strong bones":"carries meaningful early risk"}, but ${top.length>0?`a handful of early decisions are working against the energy, comfort, and durability goals${D.C.humid?", and at least one carries real moisture risk in this climate":""}.`:"the screening did not flag major concerns at this resolution."}</p>
+    ${top3.length?`<p>The most important issues right now: <b>${esc(execTop)}</b>. ${top3[0]?("The single most important move is to "+firstFix(top3[0])):""}</p>`:""}
+    <p>All of these are inexpensive to change now and expensive to change later. Addressing the ${top.length} findings in this report would move the design toward "${sc.POS<=25?"refinement":"on track"}" before money is spent on detailed modeling.</p>`);
+
+  // SNAPSHOT / inputs vs assumed
+  html+=sec("Input assumptions",`
+    <p>What the analysis used. Every gap-fill is a labeled, conservative Passive-House-quality baseline — the report measures the design's geometry and strategy, not unspecified products.</p>
+    <table><thead><tr><th>Field</th><th>Value used</th><th>Source</th></tr></thead><tbody>
+      ${assumptions.map(a=>`<tr><td>${a[0]}</td><td>${a[1]}</td><td><span class="sev ${a[2]==='default'?'med':'low'}" style="font-size:9.5px">${a[2]}</span></td></tr>`).join("")}
+      <tr><td>Climate</td><td>${D.zone} — ${D.C.label}${D.C.humid?", humid":""}</td><td><span class="sev low" style="font-size:9.5px">reference</span></td></tr>
+      <tr><td>Form factor (envelope ÷ CFA)</td><td>${derived.ff.toFixed(2)} — ${derived.ffBand}</td><td><span class="sev low" style="font-size:9.5px">computed</span></td></tr>
+      <tr><td>Overall window-to-wall ratio</td><td>${Math.round(derived.W.overall*100)}% (N ${Math.round(derived.W.N*100)} / E ${Math.round(derived.W.E*100)} / S ${Math.round(derived.W.S*100)} / W ${Math.round(derived.W.W*100)})</td><td><span class="sev low" style="font-size:9.5px">computed</span></td></tr>
+    </tbody></table>`);
+
+  // MISSING INFO
+  html+=sec("Missing information",`
+    <p>Supplying these would sharpen the analysis — and defines the natural next, deeper engagement.</p>
+    <div class="miss"><ul class="clean">${miss.map(m=>`<li>${esc(m)}</li>`).join("")}</ul></div>`);
+
+  // TOP 10
+  let findingsHtml="";
+  top.forEach((f,i)=>{
+    findingsHtml+=`<div class="finding">
+      <div class="fh"><div class="rank">${i+1}</div><div class="ft">${esc(f.title)}</div>
+        <span class="sev ${sevClass(f.sev)}">${sevLabel(f.sev)}</span></div>
+      <div class="fb">
+        <div class="meta-line"><span>Severity ${f.sev}/10</span><span>Confidence: ${f.conf}</span><span>${CATS[f.cat]}</span></div>
+        <div class="row"><div class="lab">What we see</div>${f.see}</div>
+        <div class="row"><div class="lab">Why it matters</div>${f.why}</div>
+        <div class="row"><div class="lab">Recommendation</div>${f.fix}</div>
+        <div class="row owner"><div class="lab">Owner value</div>${f.owner}</div>
+      </div></div>`;
+  });
+  html+=sec(`Top ${top.length} performance findings`,
+    `<p>Ranked by severity × how cheaply it can still be changed at this phase. ${watch.length?`A further ${watch.length} item(s) sit on the appendix watch-list.`:""}</p>${findingsHtml||"<p>No material findings at this screening resolution.</p>"}`);
+
+  // SCORE BREAKDOWN
+  let bars="";
+  Object.keys(CATS).forEach(c=>{
+    const v=sc.catScore[c]; const col=v<=25?"var(--low)":v<=50?"var(--med)":v<=75?"var(--high)":"var(--crit)";
+    bars+=`<div class="cat"><div class="top"><span class="nm">${CATS[c]}</span><span>${v}/100</span></div>
+      <div class="track"><div class="fill" style="width:${v}%;background:${col}"></div></div></div>`;
+  });
+  html+=sec("Performance-opportunity score",`
+    <p style="font-size:15px">This design currently carries <b>${sc.POS} points</b> of addressable performance risk (<b>${sc.band.l}</b>). The findings above recover most of it. Higher = more opportunity to improve, not a grade.</p>
+    <h4>Risk ranking by category${D.C.humid?" — moisture & cooling weighted up for this humid climate":""}</h4>${bars}`);
+
+  // RECOMMENDED CHANGES (condensed action list)
+  html+=sec("Recommended design changes",`
+    <p>Prioritized and sized for this phase — moves the team can make on the current drawings.</p>
+    <ol class="clean">${top.slice(0,6).map(f=>`<li><b>${esc(f.title)}.</b> ${stripTags(f.fix)}</li>`).join("")}</ol>`);
+
+  // OWNER VALUE
+  html+=sec("What this means for the owner",`
+    <p>Every issue in this report is something that costs almost nothing to change on the drawings today and a great deal to change once the building is detailed, priced, or built. Fixing them protects three things you care about: <b>how the building feels to be in</b>, <b>what it costs to run every month</b>, and <b>how well it holds its value and avoids moisture damage</b> over the decades you own it.</p>`);
+
+  // ARCHITECT ACTION LIST
+  html+=sec("Architect action list",`
+    <p>A checklist the design team can act on Monday morning.</p>
+    <ul class="check">${top.map(f=>`<li>${stripTags(f.fix)}</li>`).join("")}</ul>`);
+
+  // BEFORE FULL PHPP
+  html+=sec("Before full PHPP / certification",`
+    <p>Resolve these before paying for full energy or hygrothermal modeling — it makes that engagement faster, cheaper, and more accurate:</p>
+    <ul class="clean">${miss.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>
+    <p style="margin-top:12px">The natural next steps once these are settled: full PHPP energy model, WUFI hygrothermal analysis on the flagged assemblies, thermal-bridge detailing, and certification support.</p>`);
+
+  // APPENDIX / methodology + disclaimer
+  html+=sec("Appendix — methodology &amp; limitations",`
+    <h4>Method</h4>
+    <p>A 13-point screening review aligned conceptually with ISO 6946 (assembly U-values), ISO 13789 (transmission/ventilation heat transfer), ISO 10211 (thermal bridges), ISO 10077 (window performance), ISO 13788 (interstitial condensation / Glaser), and EN ISO 9972 (airtightness), and with PHIUS 2021 and PHI Passive House criteria. Each module is screening-grade: directionally correct and tied to a transparent threshold — not PHPP-precise.</p>
+    <h4>Scoring</h4>
+    <p>Each finding is scored on severity (1–10), confidence, and leverage (cost-to-fix-now). Findings roll up into six category scores, normalized 0–100, and a weighted Performance-Opportunity Score. The top findings are selected by severity × leverage with a diversity rule.</p>
+    <div class="disc"><b>Scope &amp; limitations.</b> This is an advisory screening report. It is <b>not</b> a PHPP or WUFI model, not a certification service, not stamped engineering, and not a guarantee of building performance. It identifies risks and improvement opportunities; it does not certify, clear an assembly, size equipment, or warrant outcomes. Moisture/mould, condensation, code-compliance and structural items are flagged for professional review, never delivered as settled conclusions. Confirm all findings against the dimensioned drawings and a qualified building-physics professional before acting.</div>`);
+
+  html+=`<div class="footer-note">Prepared by Urban Earth Building Physics Advisory · Pre-PHPP Design Risk Report · ${today}. Methodology aligns conceptually with ISO 6946, 13789, 10211, 10077, 13788 and EN ISO 9972 and with PHIUS 2021 / PHI criteria, without reproducing protected PHPP content. Advisory only — not certification, engineering, or a guarantee of performance.</div>`;
+
+  $("docOut").innerHTML=html;
+}
+
+/* helpers */
+function sec(title,body){return `<div class="rsec"><h3>${title}</h3>${body}</div>`;}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+function fmt(n){return Math.round(n).toLocaleString();}
+function stripTags(s){return String(s).replace(/<[^>]+>/g,"");}
+function firstFix(f){const t=stripTags(f.fix); return t.charAt(0).toLowerCase()+t.slice(1);}
+
+/* ============================================================
+   WIRING
+   ============================================================ */
+$("intake").addEventListener("submit",e=>{
+  e.preventDefault();
+  const D=collect();
+  renderReport(D);
+  $("intakeView").style.display="none";
+  $("report").style.display="block";
+  window.scrollTo(0,0);
+});
+$("btnBack").onclick=()=>{$("report").style.display="none";$("intakeView").style.display="block";window.scrollTo(0,0);};
+$("btnPrint").onclick=()=>window.print();
+$("btnReset").onclick=()=>{document.getElementById("intake").reset();};
+
+// Sample project — hot-humid SFR with the blueprint's signature problems
+const SAMPLE={
+  p_name:"Bayou Oaks Residence",p_loc:"Houston, TX",p_zone:"2A",p_use:"single",p_target:"phinspired",p_stories:"2",
+  g_cfa:"2400",g_footprint:"1300",g_floorht:"10",
+  w_N:"520",w_E:"360",w_S:"520",w_W:"360",
+  win_N:"40",win_E:"55",win_S:"120",win_W:"150",
+  sh_N:"none",sh_E:"none",sh_S:"overhang",sh_W:"none",
+  a_wallR:"0",a_roofR:"0",a_slabR:"0",a_winU:"0",a_shgc:"0.45",
+  a_vapor:"poly",a_extperm:"closed",a_reservoir:"yes",a_buffer:"low",
+  tb_balcony:"through",tb_parapet:"yes",tb_penet:"no",tb_slabedge:"no",
+  air_cont:"partial",air_trans:"5",
+  m_vent:"hrv",m_dehum:"no",m_space:"no",m_duct:"unclear",m_cool:"central",
+  o_people:"4",o_plug:"std",o_mass:"low",o_natvent:"limited",o_sensitive:"yes"
+};
+$("btnSample").onclick=()=>{
+  Object.entries(SAMPLE).forEach(([k,v])=>{if($(k))$(k).value=v;});
+  window.scrollTo(0,0);
+};
+</script>
+</body>
+</html>
